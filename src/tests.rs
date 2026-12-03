@@ -260,12 +260,89 @@ fn random_durations_are_whole_milliseconds_at_least_one_and_average_the_mean() {
     );
 }
 
-// my test!! 50 jobs all at once and it passes every single time
 #[test]
 fn burst() {
     let r = run_tasks(tasks(50, 10), Duration::ZERO);
     assert_eq!(r.counters.completed, 50);
     assert!(r.counters.peak_cpu <= 100);
+}
+
+#[test]
+fn fifo_policy_waits_for_the_head_without_cutting() {
+    let mut policy = Solution::default();
+    policy.push(WaitingTask {
+        task: Task {
+            id: 1,
+            kind: TaskKind::Cpu,
+            duration_ms: 20,
+            cpu_cost: 35,
+        },
+        arrived_at: Duration::ZERO,
+    });
+    policy.push(WaitingTask {
+        task: Task {
+            id: 2,
+            kind: TaskKind::Io,
+            duration_ms: 20,
+            cpu_cost: 10,
+        },
+        arrived_at: Duration::from_millis(1),
+    });
+
+    assert!(
+        policy
+            .pop(
+                Capacity {
+                    slots: 1,
+                    budget: 10
+                },
+                Duration::ZERO
+            )
+            .is_none()
+    );
+    let first = policy
+        .pop(
+            Capacity {
+                slots: 1,
+                budget: 35,
+            },
+            Duration::ZERO,
+        )
+        .unwrap();
+    assert_eq!(first.task.id, 1);
+    let second = policy
+        .pop(
+            Capacity {
+                slots: 1,
+                budget: 10,
+            },
+            Duration::from_millis(1),
+        )
+        .unwrap();
+    assert_eq!(second.task.id, 2);
+    assert!(policy.is_empty());
+}
+
+#[test]
+fn dispatch_reserves_slot_and_budget_once() {
+    let mut counters = Counters::default();
+    let task = Task {
+        id: 1,
+        kind: TaskKind::Cpu,
+        duration_ms: 20,
+        cpu_cost: 35,
+    };
+
+    Solution::on_dispatch(&mut counters, &task);
+    assert_eq!(counters.dispatched, 1);
+    assert_eq!(counters.workers_reserved, 1);
+    assert_eq!(counters.cpu_reserved, 35);
+    assert_eq!(counters.peak_workers, 1);
+    assert_eq!(counters.peak_cpu, 35);
+
+    Solution::on_start(&mut counters, &task);
+    assert_eq!(counters.started, 1);
+    assert_eq!(counters.cpu_reserved, 35);
 }
 
 #[test]
