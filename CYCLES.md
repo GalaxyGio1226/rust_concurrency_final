@@ -29,3 +29,18 @@ Effect
 The solution improves throughput and reduces makespan by
 eliminating head-of-line blocking while preserving worker
 and CPU capacity constraints.
+
+Step 0) Perplexity
+It was difficult at first when I saw how the original FIFO scheduler was blocking tasks even though resources were available, but since I created the head-of-line blocking, I learned that only the front task in the queue is considered for execution.
+
+Step 1) Comprehension
+Now I understand more about the updated scheduler and how it improves efficiency by selecting the first waiting task that is able to fit in the available capacity rather than strictly enforcing the queue order. This will prevent unnecessary blocking and increases resource utilization.
+
+Step 2) Engagement
+I engaged more by examining both solution.rs and tests.rs by observing how changing the dispatch policy can affect the task execution. That's why running the tests helped me connect the theory of scheduling with actual program behavior.
+
+Step 3) Discourse
+The changes that I've made demonstrate an important trade-off in the concurrent systems. While strict FIFO ordering may seem fair, it cann reduce throughput whenever a large task blocks smaller runnable task. The updated scheduler favors better utilization of available resources.
+
+Step 4) Reflections
+I learned on how small scheduling decisions can have a significant impact on both performance and system behavior. I also gained a better understanding of concurrency, resource management, and the importance of designing robust scheduler logic.
